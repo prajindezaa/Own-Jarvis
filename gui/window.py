@@ -1736,6 +1736,10 @@ class MainWindow(QMainWindow):
         self._ptt_btn.clicked.connect(self._toggle_ptt)
         self._refresh_talk_btns()
 
+        self._clap_btn = _row(QPushButton())
+        self._clap_btn.clicked.connect(self._toggle_clap_to_launch)
+        self._refresh_clap_btn()
+
         self._hud_btn = _row(QPushButton())
         self._hud_btn.clicked.connect(self._toggle_hud_style)
         self._refresh_hud_btn()
@@ -2767,6 +2771,38 @@ class MainWindow(QMainWindow):
             self._wake_btn.setText("🎙  WAKE WORD: OFF")
             self._wake_btn.setStyleSheet(_off)
             self._wake_sleep_btn.hide()
+
+    def _refresh_clap_btn(self):
+        """Repaint the clap-to-launch row from the saved setting."""
+        if not hasattr(self, "_clap_btn"):
+            return
+        from memory.config_manager import get_clap_to_launch_enabled
+        enabled = get_clap_to_launch_enabled()
+        self._clap_btn.setText(f"👏  CLAP TO LAUNCH: {'ON' if enabled else 'OFF'}")
+        self._clap_btn.setStyleSheet(btn_css("on" if enabled else "off"))
+
+    def _toggle_clap_to_launch(self):
+        """Toggle background clap-to-launch daemon on/off."""
+        import threading
+        from memory.config_manager import (
+            get_clap_to_launch_enabled,
+            save_clap_to_launch_enabled,
+        )
+        new_val = not get_clap_to_launch_enabled()
+        save_clap_to_launch_enabled(new_val)
+        self._refresh_clap_btn()
+
+        def _sync():
+            try:
+                from core.clap_daemon import sync_clap_daemon
+                sync_clap_daemon(new_val)
+            except Exception as e:
+                print(f"[Clap] Daemon toggle failed: {e}")
+
+        threading.Thread(target=_sync, daemon=True, name="clap-daemon-sync").start()
+        print(
+            f"[Clap] Clap-to-launch {'enabled' if new_val else 'disabled'}."
+        )
 
     def _refresh_talk_btns(self):
         """Repaint the push-to-talk row from the saved setting."""

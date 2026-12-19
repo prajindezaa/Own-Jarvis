@@ -764,6 +764,12 @@ class JarvisLive:
             logger=lambda m: print(f"[Clap] {m}"),
         )
         self._clap_detector.start()
+        try:
+            from core.clap_daemon import sync_clap_daemon
+            from memory.config_manager import get_clap_to_launch_enabled
+            sync_clap_daemon(get_clap_to_launch_enabled())
+        except Exception as e:
+            print(f"[Clap] Daemon sync skipped: {e}")
 
         # Restore the saved push-to-talk preference. Doing it here rather than
         # in __init__ means the hotkey thread only exists once there is a
@@ -1955,7 +1961,10 @@ class JarvisLive:
                     await asyncio.sleep(0.1)
         except Exception as e:
             print(f"[JARVIS] ❌ Mic: {e}")
-            raise
+            self.ui.write_log(
+                "SYS: No microphone available — running without voice input."
+            )
+            return
 
     async def _flush_pending_vision(self) -> bool:
         """Send a captured frame immediately after its tool response.

@@ -188,6 +188,15 @@ def save_push_to_talk_enabled(enabled: bool) -> None:
     _save_flag("push_to_talk_enabled", enabled)
 
 
+def get_clap_to_launch_enabled() -> bool:
+    """Whether the background clap-to-launch daemon is enabled (default True)."""
+    return load_api_keys().get("clap_to_launch_enabled", True)
+
+
+def save_clap_to_launch_enabled(enabled: bool) -> None:
+    _save_flag("clap_to_launch_enabled", enabled)
+
+
 HUD_STYLES = ("deck", "face", "core")
 
 
